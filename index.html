@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nuestro Mundo Minecraft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="bg-shadow"></div>
+  <div class="floating-blocks" id="floatingBlocks"></div>
+
+  <header class="hero">
+    <h1 class="title" data-text="Nuestro Mundo Minecraft">Nuestro Mundo Minecraft</h1>
+    <p class="subtitle">un pequeño registro de nuestras aventuras, bloque a bloque</p>
+  </header>
+
+  <main class="stage">
+    <div class="orbit-wrap">
+      <div class="orbit" id="orbit">
+        <!-- items injected by JS -->
+      </div>
+      <div class="orbit-shadow"></div>
+    </div>
+    <p class="hint">🖱️ pasá el mouse sobre una foto para verla mejor · girá la ruedita para rotar · clic para abrirla</p>
+  </main>
+
+  <div class="modal" id="modal">
+    <div class="modal-overlay" id="modalOverlay"></div>
+    <div class="board">
+      <div class="board-nails"></div>
+      <button class="close-btn" id="closeModal">✕</button>
+      <div class="frame">
+        <img id="modalImg" src="" alt="captura minecraft">
+      </div>
+      <p class="modal-caption" id="modalCaption"></p>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
