@@ -79,6 +79,86 @@ const fotos = [
       "El mejor momento del día: sol bajando y nadie explotó.",
       "Cerrando el capítulo con un atardecer digno de postal."
     ]
+  },
+  {
+    src: "images/foto11.png",
+    caps: [
+      "wilfredito el golem de nieve, vigilando bajo la lluvia sin quejarse.",
+      "Lloviendo a cántaros y wilfredito ahí, firme, cara de poker.",
+      "«SEÑORES» — tatiii, momentos antes de que nadie le hiciera caso."
+    ]
+  },
+  {
+    src: "images/foto12.png",
+    caps: [
+      "El submarino/avión casero listo para zarpar de noche.",
+      "Base con muelle propio, porque ya éramos gente de mar.",
+      "A punto de despegar en nuestra nave de madera y vidrio."
+    ]
+  },
+  {
+    src: "images/foto13.png",
+    caps: [
+      "Rumbo al End, con el portal brillando como una estrella solitaria.",
+      "Navegando la oscuridad total hacia lo desconocido (el End).",
+      "El viaje más largo: cielo negro, dos tripulantes y mucha fe."
+    ]
+  },
+  {
+    src: "images/foto14.png",
+    caps: [
+      "Un totem de la humildad flotando, iluminando el camino.",
+      "Perdidos en el vacío, pero con estilo y buena compañía.",
+      "La lucecita que nos guiaba mientras fingíamos saber a dónde íbamos."
+    ]
+  },
+  {
+    src: "images/foto15.png",
+    caps: [
+      "Sobre las nubes, viendo amanecer como si fuéramos dioses del cielo.",
+      "Volando sobre el mundo entero en nuestra nave improvisada.",
+      "El atardecer más alto que vimos en todo el server."
+    ]
+  },
+  {
+    src: "images/foto16.jpg",
+    caps: [
+      "Recorriendo la casa nueva como si fuéramos los dueños de una mansión.",
+      "Pasillos infinitos, cofres llenos y tatiii posando para la foto.",
+      "El interior quedó tan lindo que hasta daba miedo ensuciarlo."
+    ]
+  },
+  {
+    src: "images/foto17.jpg",
+    caps: [
+      "«tira nomas» — «vamos boss tu puedes» — clásica noche de pesca.",
+      "Pescando de madrugada mientras Gabito hacía de coach personal.",
+      "El fantasma volando de fondo mientras nosotros, tranquilos, pescando."
+    ]
+  },
+  {
+    src: "images/foto18.jpg",
+    caps: [
+      "La mansión terminada, de noche, con toda la granja funcionando.",
+      "De choza a mansión con enredaderas: el glow up definitivo.",
+      "Cosecha lista, antorchas encendidas y la casa de nuestros sueños."
+    ]
+  },
+  {
+    src: "images/foto19.jpg",
+    caps: [
+      "Portal del Nether al lado de casa, por si se necesita escapar rápido.",
+      "La nave estacionada justo en la puerta, como un garaje de lujo.",
+      "Toda la tripulación reunida frente a la base ya terminada."
+    ]
+  },
+  {
+    src: "images/foto20.jpg",
+    caps: [
+      "Hasta el cerdito quiso posar para la foto de la mansión.",
+      "Jardín, enredaderas y un cerdito paseando como si nada.",
+      "El detalle final: flores, hiedra y mucho cariño puesto en cada bloque."
+    ]
   }
 ];
 
@@ -105,9 +185,9 @@ let wheelResumeTimeout = null;
 
 function getRadius(){
   const w = window.innerWidth;
-  if (w < 640) return 190;
-  if (w < 900) return 260;
-  return 340;
+  if (w < 640) return 210;
+  if (w < 900) return 290;
+  return 380;
 }
 
 function render(){
@@ -145,9 +225,10 @@ requestAnimationFrame(tick);
 
 window.addEventListener('resize', render);
 
-// ---------- Hover: pause + enlarge ----------
+// ---------- Hover (desktop, sin arrastre): pausa + agranda ----------
 items.forEach((el, i) => {
   el.addEventListener('mouseenter', () => {
+    if (dragging) return;
     paused = true;
     activeIndex = i;
     items.forEach((other, j) => {
@@ -157,6 +238,7 @@ items.forEach((el, i) => {
   });
 
   el.addEventListener('mouseleave', () => {
+    if (dragging) return;
     paused = false;
     activeIndex = null;
     items.forEach(other => {
@@ -164,25 +246,69 @@ items.forEach((el, i) => {
       other.classList.remove('shrink');
     });
   });
-
-  el.addEventListener('click', () => openModal(i));
-
-  // touch support: tap once to preview, tap again to open
-  el.addEventListener('touchstart', (e) => {
-    if (activeIndex !== i){
-      e.preventDefault();
-      paused = true;
-      activeIndex = i;
-      items.forEach((other, j) => {
-        other.classList.toggle('active', j === i);
-        other.classList.toggle('shrink', j !== i);
-      });
-    }
-  }, { passive: false });
 });
 
-// ---------- Mouse wheel rotates the orbit ----------
+// ---------- Arrastre / swipe: gira el carrusel hacia el lado que deslizás ----------
+// Funciona con mouse y con dedo (Pointer Events unifica ambos), tanto para
+// buscar más rápido las fotos como para que en celular SÍ se pueda deslizar.
+// IMPORTANTE: como usamos setPointerCapture para el arrastre, el navegador
+// retargetea el evento "click" al contenedor y nunca llega a la foto.
+// Por eso NO usamos "click" para abrir el modal: detectamos el tap nosotros
+// mismos comparando pointerdown -> pointerup (si no hubo arrastre, es un tap).
 const orbitWrap = document.querySelector('.orbit-wrap');
+let dragging = false;
+let dragMoved = false;
+let dragStartX = 0;
+let dragStartAngle = 0;
+let startItemIndex = null;
+const DRAG_SENSITIVITY = 0.45;
+const TAP_THRESHOLD = 6; // px de movimiento máximo para que cuente como "tap"
+
+orbitWrap.addEventListener('pointerdown', (e) => {
+  dragging = true;
+  dragMoved = false;
+  dragStartX = e.clientX;
+  dragStartAngle = globalAngle;
+  paused = true;
+  orbitWrap.classList.add('grabbing');
+
+  const itemEl = e.target.closest('.orbit-item');
+  startItemIndex = itemEl ? Number(itemEl.dataset.index) : null;
+
+  try { orbitWrap.setPointerCapture(e.pointerId); } catch (err) {}
+});
+
+orbitWrap.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - dragStartX;
+  if (Math.abs(dx) > TAP_THRESHOLD) dragMoved = true;
+  globalAngle = dragStartAngle + dx * DRAG_SENSITIVITY;
+  render();
+});
+
+function endDrag(e){
+  if (!dragging) return;
+  dragging = false;
+  orbitWrap.classList.remove('grabbing');
+  try { orbitWrap.releasePointerCapture(e.pointerId); } catch (err) {}
+
+  // Si no hubo arrastre real, fue un tap/click: abrimos esa foto.
+  if (!dragMoved && startItemIndex !== null){
+    openModal(startItemIndex);
+  }
+  startItemIndex = null;
+
+  setTimeout(() => {
+    if (activeIndex === null) paused = false;
+  }, 500);
+}
+orbitWrap.addEventListener('pointerup', endDrag);
+orbitWrap.addEventListener('pointercancel', endDrag);
+
+// Evita que el navegador intente hacer scroll de página al deslizar sobre el carrusel (celular)
+orbitWrap.style.touchAction = 'pan-y';
+
+// ---------- Rueda del mouse también gira el carrusel ----------
 orbitWrap.addEventListener('wheel', (e) => {
   e.preventDefault();
   const delta = e.deltaY > 0 ? -8 : 8;
